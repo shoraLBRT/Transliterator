@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/shoraLBRT/Transliterator/compare/v0.2.1...v0.3.0) (2026-12-06)
+
+
+### Features
+
+* **feedback:** attach technical details to feedback issues (H3) ([#277](https://github.com/shoraLBRT/Transliterator/issues/277)) ([61fdccb](https://github.com/shoraLBRT/Transliterator/commit/61fdccb55384399d3569d029df8ba6b2338f978d))
+
+
+### Bug Fixes
+
+* **web:** slim down the feedback contact field (H3) ([#279](https://github.com/shoraLBRT/Transliterator/issues/279)) ([21f2b8d](https://github.com/shoraLBRT/Transliterator/commit/21f2b8da21ad5f676325ae7344f52a68b37cda7d))
+
 ## [0.2.1](https://github.com/shoraLBRT/Transliterator/compare/v0.2.0...v0.2.1) (2026-12-06)
 
 
