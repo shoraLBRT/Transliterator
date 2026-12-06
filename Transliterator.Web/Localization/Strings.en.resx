@@ -355,10 +355,7 @@
     <value>How to reach you</value>
   </data>
   <data name="Feedback.ContactPlaceholder" xml:space="preserve">
-    <value>Email or Telegram for a reply — optional, visible to everyone</value>
-  </data>
-  <data name="Feedback.Meta" xml:space="preserve">
-    <value>Along with the message we send the browser, country, time, app version and an anonymous number of this browser.</value>
+    <value>Email or Telegram for a reply</value>
   </data>
   <data name="Feedback.Attach" xml:space="preserve">
     <value>Attach the text and its transliteration to help reproduce the error</value>

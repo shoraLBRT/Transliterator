@@ -39,8 +39,8 @@
                       placeholder="@L["Feedback.Placeholder"]"
                       @bind="_message" @bind:event="oninput" @bind:after="OnEdited" @ref="_messageInput"></textarea>
 
-            @* Как ответить человеку — по желанию. Issue публичное, и подсказка
-               в поле так и говорит: контакт увидят все. *@
+            @* Как ответить человеку — по желанию. Предупреждений под полем нет,
+               форма как можно проще (H4). *@
             <label for="feedback-contact" class="visually-hidden">@L["Feedback.ContactLabel"]</label>
             <input id="feedback-contact" class="feedback-contact" type="text" maxlength="@FeedbackContext.ContactLength"
                    placeholder="@L["Feedback.ContactPlaceholder"]" autocomplete="off"
@@ -53,8 +53,6 @@
                     <span>@L["Feedback.Attach"]</span>
                 </label>
             }
-
-            <p class="feedback-note feedback-meta">@L["Feedback.Meta"]</p>
 
             @if (Settings.Direct)
             {
