@@ -11,7 +11,14 @@ import { createIssue } from "./github.js";
  * и MaxBodyLength в ядре: страница не должна собирать то, что функция отвергнет.
  */
 export const MAX_TITLE_LENGTH = 120;
-export const MAX_BODY_LENGTH = 12000;
+export const MAX_BODY_LENGTH = 13000;
+
+/**
+ * Строка «Страна» в технических данных отзыва, пока страна не вписана. Страница
+ * её не знает — знает функция, Cloudflare говорит, откуда пришёл запрос. Сверяется
+ * тестом с FeedbackMessage.CountryPlaceholder в ядре.
+ */
+export const COUNTRY_PLACEHOLDER = "| Страна | — |";
 
 /** Запрос крупнее заведомо не от страницы — его не стоит и разбирать. */
 const MAX_REQUEST_BYTES = 64 * 1024;
@@ -57,7 +64,8 @@ export async function handle(request, env, fetchImpl) {
         return json({ error: "captcha" }, 403, cors);
 
     try {
-        const issue = await createIssue(env, defuse(input.title), defuse(input.body), fetchImpl);
+        const body = withCountry(input.body, request.cf?.country);
+        const issue = await createIssue(env, defuse(input.title), defuse(body), fetchImpl);
         return json(issue, 201, cors);
     } catch (error) {
         console.error(error);
@@ -108,6 +116,34 @@ async function humanVerified(env, token, ip, fetchImpl) {
     } catch (error) {
         console.error(error);
         return false;
+    }
+}
+
+/**
+ * Вписывает страну отправителя вместо прочерка — только страну: адрес и город
+ * в публичное issue не попадают. Заменяется последний прочерк — таблица стоит
+ * в конце текста, а выше мог оказаться такой же, написанный человеком.
+ */
+export function withCountry(body, country) {
+    const at = body.lastIndexOf(COUNTRY_PLACEHOLDER);
+    if (at < 0 || typeof country !== "string" || !/^[A-Z0-9]{2}$/.test(country))
+        return body;
+
+    return body.slice(0, at) + `| Страна | ${countryName(country)} |` + body.slice(at + COUNTRY_PLACEHOLDER.length);
+}
+
+/** «Россия (RU)»; T1 — так Cloudflare помечает Tor, XX — неизвестную страну. */
+function countryName(code) {
+    if (code === "T1")
+        return "сеть Tor (T1)";
+    if (code === "XX")
+        return "не определена (XX)";
+
+    try {
+        const name = new Intl.DisplayNames(["ru"], { type: "region" }).of(code);
+        return name && name !== code ? `${name} (${code})` : code;
+    } catch {
+        return code;
     }
 }
 

@@ -473,6 +473,25 @@ window.page = (() => {
         }
     }
 
+    /**
+     * Что браузер говорит о себе для технических данных отзыва (H3): строку
+     * браузера, часовой пояс и его сдвиг от UTC в минутах. Пояса может не быть —
+     * старый браузер или запрет на отпечатки; тогда остаётся только сдвиг.
+     */
+    function clientInfo() {
+        let timeZone = "";
+        try {
+            timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+        } catch {
+            // Пояс неизвестен — время уйдёт со сдвигом от UTC.
+        }
+        return {
+            userAgent: navigator.userAgent || "",
+            timeZone,
+            offsetMinutes: -new Date().getTimezoneOffset(),
+        };
+    }
+
     /** Языки браузера по предпочтению — из них страница выбирает свой (D7). */
     function browserLanguages() {
         const languages = navigator.languages && navigator.languages.length > 0
@@ -683,6 +702,6 @@ window.page = (() => {
         letterHints, letterHintsUpdate,
         typewriter, hintPaused, autosize, resize, sheetOpen, wide, listKeys, reveal, copy, guard, guardToken, guardReset, guardRemove,
         load, save, storageSet, storageRemove, storageKeys,
-        browserLanguages, sessionSave, sessionTake, reload, setDocument,
+        browserLanguages, clientInfo, sessionSave, sessionTake, reload, setDocument,
     };
 })();

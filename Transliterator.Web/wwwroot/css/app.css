@@ -2554,7 +2554,8 @@ mark.changed {
     font-weight: 600;
 }
 
-.feedback-message {
+.feedback-message,
+.feedback-contact {
     width: 100%;
     min-height: 6.5rem;
     padding: 0.7rem 0.85rem;
@@ -2568,7 +2569,14 @@ mark.changed {
     resize: vertical;
 }
 
-.feedback-message:focus-visible {
+/* Поле контакта — того же вида, что и поле сообщения, но в одну строку. */
+.feedback-contact {
+    min-height: 0;
+    resize: none;
+}
+
+.feedback-message:focus-visible,
+.feedback-contact:focus-visible {
     outline: none;
     border-color: var(--focus-ring);
     box-shadow: 0 0 0 3px var(--foam-50);
@@ -2594,6 +2602,11 @@ mark.changed {
     margin: 0;
     color: var(--ink-muted);
     line-height: 1.45;
+}
+
+/* Что уходит вместе с сообщением — мельче, это справка, а не просьба. */
+.feedback-meta {
+    font-size: 0.8rem;
 }
 
 .feedback-done {

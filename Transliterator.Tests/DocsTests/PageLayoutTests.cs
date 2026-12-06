@@ -439,7 +439,7 @@ namespace Transliterator.Tests.DocsTests
 
             var app = Regex.Replace(Web("App.razor"), @"\s+", " ");
             Assert.Contains("<AboutPicker Transliterate=\"TransliterateExample\" OpenFeedback=\"OpenFeedbackAsync\" OpenSounds=\"SoundsOpener\" />", app);
-            Assert.Contains("<FeedbackButton Arabic=\"@_arabic\" Transliteration=\"@_result\" @ref=\"_feedback\" />", app);
+            Assert.Contains("<FeedbackButton Arabic=\"@_arabic\" Transliteration=\"@_result\" Version=\"@BuildVersion\" @ref=\"_feedback\" />", app);
 
             Assert.Equal("О чём проект?", PageStrings.Web("ru")["About.Toggle"]);
             Assert.Equal("What is this about?", PageStrings.Web("en")["About.Toggle"]);

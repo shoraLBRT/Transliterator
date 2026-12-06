@@ -25,30 +25,31 @@ namespace Transliterator.Core.Services
         /// переданы оба: без пары баг не воспроизвести. Не помещается — обрезаются
         /// сначала они, и лишь затем само сообщение.
         /// </summary>
-        public static FeedbackDraft Build(string message, string? arabic = null, string? transliteration = null)
+        public static FeedbackDraft Build(string message, string? arabic = null, string? transliteration = null,
+                                          FeedbackContext? context = null)
         {
             message = message.Trim();
             var attach = !string.IsNullOrWhiteSpace(arabic) && !string.IsNullOrWhiteSpace(transliteration);
             var title = Title(message);
 
             if (!attach)
-                return Fit(title, cap => Body(Clip(message, cap), null, null), message.Length);
+                return Fit(title, cap => Body(Clip(message, cap), null, null, context), message.Length);
 
             arabic = arabic!.Trim();
             transliteration = transliteration!.Trim();
 
-            var full = Url(title, Body(message, arabic, transliteration));
+            var full = Url(title, Body(message, arabic, transliteration, context));
             if (full.Length <= MaxUrlLength)
                 return new FeedbackDraft(full, Truncated: false);
 
             // Приложение режется первым: сообщение написал человек, а вход у него
             // и так остался в поле.
             var longest = Math.Max(arabic.Length, transliteration.Length);
-            var cap = Largest(longest, c => Url(title, Body(message, Clip(arabic, c), Clip(transliteration, c))).Length <= MaxUrlLength);
+            var cap = Largest(longest, c => Url(title, Body(message, Clip(arabic, c), Clip(transliteration, c), context)).Length <= MaxUrlLength);
             if (cap > 0)
-                return new FeedbackDraft(Url(title, Body(message, Clip(arabic, cap), Clip(transliteration, cap))), Truncated: true);
+                return new FeedbackDraft(Url(title, Body(message, Clip(arabic, cap), Clip(transliteration, cap), context)), Truncated: true);
 
-            return Fit(title, c => Body(Clip(message, c), null, null), message.Length);
+            return Fit(title, c => Body(Clip(message, c), null, null, context), message.Length);
         }
 
         private static FeedbackDraft Fit(string title, Func<int, string> body, int length)

@@ -30,30 +30,41 @@ namespace Transliterator.Core.Services
         /// (<c>MAX_BODY_LENGTH</c> в <c>feedback-worker/src/feedback.js</c>, сверяется
         /// тестом). С запасом над самым длинным, что даёт <see cref="Compose"/>.
         /// </summary>
-        public const int MaxBodyLength = 12000;
+        public const int MaxBodyLength = 13000;
 
         /// <summary>Потолок заголовка там же (<c>MAX_TITLE_LENGTH</c>).</summary>
         public const int MaxTitleLength = 120;
 
         private const string Ellipsis = "…";
 
+        /// <summary>
+        /// Строка «Страна» в технических данных, пока страну не вписала функция обратной
+        /// связи: страница её не знает, а функция видит, откуда пришёл запрос, и заменяет
+        /// эту строку (<c>COUNTRY_PLACEHOLDER</c> в <c>feedback-worker/src/feedback.js</c>,
+        /// сверяется тестом). По ссылке на форму GitHub отзыв идёт мимо функции — там
+        /// так и остаётся прочерк.
+        /// </summary>
+        public const string CountryPlaceholder = "| Страна | — |";
+
         private const string Signature = "<sub>Отправлено кнопкой обратной связи на странице транслитерации.</sub>";
 
         /// <summary>
         /// Заголовок и текст целиком, без подгонки под длину ссылки. Вход и вывод
         /// транслитерации прикладываются, только если переданы оба: без пары баг
-        /// не воспроизвести.
+        /// не воспроизвести. <paramref name="context"/> — технические данные страницы.
         /// </summary>
-        public static (string Title, string Body) Compose(string message, string? arabic = null, string? transliteration = null)
+        public static (string Title, string Body) Compose(string message, string? arabic = null, string? transliteration = null,
+                                                          FeedbackContext? context = null)
         {
             message = Clip(message.Trim(), MessageLength);
 
             if (string.IsNullOrWhiteSpace(arabic) || string.IsNullOrWhiteSpace(transliteration))
-                return (Title(message), Body(message, null, null));
+                return (Title(message), Body(message, null, null, context));
 
             return (Title(message), Body(message,
                 Clip(arabic.Trim(), AttachmentLength),
-                Clip(transliteration.Trim(), AttachmentLength)));
+                Clip(transliteration.Trim(), AttachmentLength),
+                context));
         }
 
         public static string Title(string message)
@@ -66,7 +77,7 @@ namespace Transliterator.Core.Services
         }
 
         /// <summary>Текст issue; пара прикладывается, когда обе её половины не <c>null</c>.</summary>
-        public static string Body(string message, string? arabic, string? transliteration)
+        public static string Body(string message, string? arabic, string? transliteration, FeedbackContext? context = null)
         {
             var body = new StringBuilder(message);
 
@@ -79,9 +90,54 @@ namespace Transliterator.Core.Services
                     .Append("**Транслитерация**\n\n```text\n").Append(transliteration).Append("\n```");
             }
 
+            if (context is not null)
+                AppendContext(body, context);
+
             body.Append("\n\n").Append(Signature);
             return body.ToString();
         }
+
+        /// <summary>
+        /// Контакт — на виду, он для ответа. Остальное свёрнуто под «Технические
+        /// данные»: читать отзыв оно не мешает, а для разбора ошибки под рукой.
+        /// </summary>
+        private static void AppendContext(StringBuilder body, FeedbackContext context)
+        {
+            if (!string.IsNullOrWhiteSpace(context.Contact))
+            {
+                if (body.Length > 0)
+                    body.Append("\n\n");
+
+                body.Append("**Как связаться:** ").Append(Cell(Clip(context.Contact.Trim(), FeedbackContext.ContactLength)));
+            }
+
+            if (body.Length > 0)
+                body.Append("\n\n");
+
+            var userAgent = Clip(context.UserAgent.Trim(), FeedbackContext.UserAgentLength);
+
+            body.Append("<details>\n<summary>Технические данные</summary>\n\n")
+                .Append("| | |\n|---|---|\n")
+                .Append("| Браузер | ").Append(Cell(UserAgentInfo.Describe(userAgent))).Append(" |\n")
+                .Append(CountryPlaceholder).Append('\n')
+                .Append("| Время отправителя | ").Append(Cell(context.FormatTime())).Append(" |\n")
+                .Append("| Версия приложения | ").Append(Cell(context.Version)).Append(" |\n")
+                .Append("| Язык интерфейса | ").Append(Cell(context.Language)).Append(" |\n")
+                .Append("| Отправитель | `").Append(Code(context.Visitor)).Append("` |\n")
+                .Append("| Строка браузера | `").Append(Code(userAgent)).Append("` |\n")
+                .Append("\n</details>");
+        }
+
+        /// <summary>
+        /// Значение для ячейки таблицы и строки текста: без переводов строк, без «|»,
+        /// который разорвал бы ячейку, и без обратных кавычек, которые разорвали бы код.
+        /// Пишут его браузер и человек — доверять разметке в нём нельзя.
+        /// </summary>
+        private static string Cell(string value) => Code(value).Replace("<", "&lt;");
+
+        /// <summary>То же для значения в обратных кавычках: там «&lt;» и так виден как есть.</summary>
+        private static string Code(string value) =>
+            value.ReplaceLineEndings(" ").Replace('|', '¦').Replace('`', '\'').Trim();
 
         /// <summary>
         /// Обрезает до <paramref name="cap"/> знаков с многоточием. Суррогатную пару
