@@ -2,7 +2,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 
-import { handle, defuse, MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "../src/feedback.js";
+import { handle, defuse, withCountry, COUNTRY_PLACEHOLDER, MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "../src/feedback.js";
 import { resetTokenCache } from "../src/github.js";
 
 const PAGE = "https://qurantranslit.com";
@@ -205,4 +205,39 @@ test("the installation token is reused while it is fresh", async () => {
 
     assert.equal(calls.filter(call => call.url.endsWith("/access_tokens")).length, 1);
     assert.equal(calls.filter(call => call.url.endsWith("/issues")).length, 2);
+});
+
+const details = `Пропала хамза\n\n<details>\n<summary>Технические данные</summary>\n\n| | |\n|---|---|\n| Браузер | Chrome 131 |\n${COUNTRY_PLACEHOLDER}\n\n</details>`;
+
+test("the country of the request replaces the placeholder", async () => {
+    const { calls, fetchImpl } = fakeServices();
+    const request = post({ ...message, body: details });
+    Object.defineProperty(request, "cf", { value: { country: "RU", city: "Moscow" } });
+
+    await handle(request, env, fetchImpl);
+
+    const body = JSON.parse(calls.find(call => call.url.endsWith("/issues")).init.body).body;
+    assert.match(body, /\| Страна \| Россия \(RU\) \|/);
+    assert.ok(!body.includes(COUNTRY_PLACEHOLDER));
+    assert.ok(!body.includes("Moscow"), "only the country goes into a public issue");
+});
+
+test("without a known country the placeholder stays", async () => {
+    const { calls, fetchImpl } = fakeServices();
+
+    await handle(post({ ...message, body: details }), env, fetchImpl);
+
+    const body = JSON.parse(calls.find(call => call.url.endsWith("/issues")).init.body).body;
+    assert.ok(body.includes(COUNTRY_PLACEHOLDER));
+});
+
+test("withCountry replaces only the last placeholder and only with a country code", () => {
+    const typed = `${COUNTRY_PLACEHOLDER}\n\n${details}`;
+
+    assert.equal(withCountry(typed, "DE").indexOf(COUNTRY_PLACEHOLDER), 0);
+    assert.match(withCountry(typed, "DE"), /\| Страна \| Германия \(DE\) \|/);
+    assert.equal(withCountry(details, "T1").includes("Tor"), true);
+    assert.equal(withCountry(details, "<b>"), details);
+    assert.equal(withCountry(details, undefined), details);
+    assert.equal(withCountry("нет таблицы", "RU"), "нет таблицы");
 });

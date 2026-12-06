@@ -365,6 +365,15 @@
   <data name="Feedback.Placeholder" xml:space="preserve">
     <value>Что понравилось, что не так?</value>
   </data>
+  <data name="Feedback.ContactLabel" xml:space="preserve">
+    <value>Как с вами связаться</value>
+  </data>
+  <data name="Feedback.ContactPlaceholder" xml:space="preserve">
+    <value>Почта или Telegram для ответа — по желанию, видно всем</value>
+  </data>
+  <data name="Feedback.Meta" xml:space="preserve">
+    <value>Вместе с сообщением уйдут браузер, страна, время, версия приложения и анонимный номер этого браузера.</value>
+  </data>
   <data name="Feedback.Attach" xml:space="preserve">
     <value>Приложить текст и транслитерацию — так ошибку проще повторить</value>
   </data>

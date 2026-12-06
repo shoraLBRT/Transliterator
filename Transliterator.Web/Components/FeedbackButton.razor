@@ -39,6 +39,13 @@
                       placeholder="@L["Feedback.Placeholder"]"
                       @bind="_message" @bind:event="oninput" @bind:after="OnEdited" @ref="_messageInput"></textarea>
 
+            @* Как ответить человеку — по желанию. Issue публичное, и подсказка
+               в поле так и говорит: контакт увидят все. *@
+            <label for="feedback-contact" class="visually-hidden">@L["Feedback.ContactLabel"]</label>
+            <input id="feedback-contact" class="feedback-contact" type="text" maxlength="@FeedbackContext.ContactLength"
+                   placeholder="@L["Feedback.ContactPlaceholder"]" autocomplete="off"
+                   @bind="_contact" @bind:event="oninput" @bind:after="OnEdited" />
+
             @if (CanAttach)
             {
                 <label class="feedback-attach">
@@ -46,6 +53,8 @@
                     <span>@L["Feedback.Attach"]</span>
                 </label>
             }
+
+            <p class="feedback-note feedback-meta">@L["Feedback.Meta"]</p>
 
             @if (Settings.Direct)
             {
@@ -120,6 +129,17 @@
     [Parameter]
     public string Transliteration { get; set; } = string.Empty;
 
+    /// <summary>Версия сборки — для технических данных отзыва.</summary>
+    [Parameter]
+    public string Version { get; set; } = "unknown";
+
+    /// <summary>Ключ анонимного номера в хранилище браузера.</summary>
+    private const string VisitorKey = "transliterator.visitor";
+
+    private string _contact = string.Empty;
+    private ClientInfo? _client;
+    private string? _visitor;
+
     private bool _open;
     private readonly PanelClosing _closing = new();
     private bool _focusMessage;
@@ -156,8 +176,8 @@
                 return null;
 
             return Attaching
-                ? FeedbackLink.Build(_message, Arabic, Transliteration)
-                : FeedbackLink.Build(_message);
+                ? FeedbackLink.Build(_message, Arabic, Transliteration, Context())
+                : FeedbackLink.Build(_message, context: Context());
         }
     }
 
@@ -240,7 +260,56 @@
         _failure = null;
         _focusMessage = true;
         _renderGuard = Settings.Direct;
+        await LoadClientAsync();
     }
+
+    /// <summary>
+    /// Технические данные отзыва (H3). Время — на момент вызова: ссылка на форму
+    /// GitHub собирается заново при каждой правке, отправка — в момент отправки.
+    /// </summary>
+    private FeedbackContext Context() => new(
+        Version,
+        PageLanguages.Current.Code,
+        _client?.UserAgent ?? string.Empty,
+        _client?.TimeZone,
+        FeedbackContext.LocalNow(_client?.OffsetMinutes ?? 0),
+        _visitor ?? "—",
+        string.IsNullOrWhiteSpace(_contact) ? null : _contact);
+
+    /// <summary>
+    /// Браузер и анонимный номер — один раз, при первом открытии панели. Номер
+    /// случайный и живёт в хранилище браузера; хранилище недоступно — номер новый
+    /// на каждую загрузку страницы, отзыв от этого не страдает.
+    /// </summary>
+    private async Task LoadClientAsync()
+    {
+        if (_client is not null)
+            return;
+
+        try
+        {
+            _client = await JS.InvokeAsync<ClientInfo>("page.clientInfo");
+
+            var stored = await JS.InvokeAsync<string?>("page.load", VisitorKey);
+            if (FeedbackContext.IsVisitor(stored))
+            {
+                _visitor = stored;
+            }
+            else
+            {
+                _visitor = FeedbackContext.NewVisitor();
+                await JS.InvokeVoidAsync("page.save", VisitorKey, _visitor);
+            }
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Browser details for feedback are unavailable");
+            _client ??= new ClientInfo(string.Empty, string.Empty, 0);
+            _visitor ??= FeedbackContext.NewVisitor();
+        }
+    }
+
+    private sealed record ClientInfo(string UserAgent, string TimeZone, int OffsetMinutes);
 
     /// <summary>
     /// Открывает форму снаружи — из «О приложении» (D8). Открытая остаётся открытой.
@@ -314,8 +383,8 @@
         _failure = null;
 
         var (title, body) = Attaching
-            ? FeedbackMessage.Compose(_message, Arabic, Transliteration)
-            : FeedbackMessage.Compose(_message);
+            ? FeedbackMessage.Compose(_message, Arabic, Transliteration, Context())
+            : FeedbackMessage.Compose(_message, context: Context());
 
         try
         {
