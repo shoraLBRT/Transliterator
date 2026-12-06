@@ -2569,9 +2569,12 @@ mark.changed {
     resize: vertical;
 }
 
-/* Поле контакта — того же вида, что и поле сообщения, но в одну строку. */
+/* Поле контакта — того же вида, что и поле сообщения, но второстепенное:
+   в одну строку, ниже и мельче, чтобы не спорить с ним за внимание. */
 .feedback-contact {
     min-height: 0;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.85rem;
     resize: none;
 }
 
@@ -2602,11 +2605,6 @@ mark.changed {
     margin: 0;
     color: var(--ink-muted);
     line-height: 1.45;
-}
-
-/* Что уходит вместе с сообщением — мельче, это справка, а не просьба. */
-.feedback-meta {
-    font-size: 0.8rem;
 }
 
 .feedback-done {
