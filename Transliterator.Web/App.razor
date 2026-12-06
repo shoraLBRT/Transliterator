@@ -296,6 +296,7 @@
     /// <summary>
     /// Версия сборки: номер из Directory.Build.props (его ведёт release-please) и после «+»
     /// коммит. В подвале — номер и семь знаков коммита, полностью — во всплывающей подсказке.
+    /// Сборка prod из метки релиза собирается без коммита (pages.yml), там виден только номер.
     /// </summary>
     private static readonly string BuildVersion =
         typeof(App).Assembly

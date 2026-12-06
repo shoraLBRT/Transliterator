@@ -1,8 +1,14 @@
 # Публикация веб-версии на GitHub Pages (F2).
 #
-# На push в master страница собирается и выкладывается. На PR — только
-# собирается: сломанная подготовка сборки видна до влития, а выкладывать
-# непроверенный код незачем.
+# Один сайт, две среды:
+# - prod — https://qurantranslit.com/ — последний релиз (метка vX.Y.Z). Обновляется,
+#   когда влит Release PR от release-please: release.yml вызывает этот workflow;
+# - dev  — https://qurantranslit.com/dev/ — ветка master. Обновляется после каждого
+#   влитого PR.
+# Pages выкладывает сайт целиком, поэтому каждая выкладка собирает обе среды.
+#
+# На PR — только сборка: сломанная подготовка видна до влития. Порядок на случай
+# аварии на проде — docs/HOTFIX.md.
 name: Pages
 
 on:
@@ -11,6 +17,12 @@ on:
   pull_request:
     branches: [master]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        description: Called by release.yml right after the release tag was created.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,34 +35,87 @@ concurrency:
 
 jobs:
   build:
+    # Влитый Release PR выкладывает release.yml, когда метка уже создана. Push-сборка
+    # того же коммита ещё не видит метку и выложила бы на prod прошлый релиз.
+    # При вызове из release.yml github.event_name тоже 'push' — его пропускает inputs.release.
+    if: >-
+      inputs.release ||
+      github.event_name != 'push' ||
+      !startsWith(github.event.head_commit.message, 'chore(master): release')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
 
-      - name: Publish
-        run: dotnet publish Transliterator.Web/Transliterator.Web.csproj --configuration Release --output publish
-
-      # Сайт открывается на собственном домене qurantranslit.com (он задан в
-      # Settings → Pages), то есть в корне, и base href остаётся "/" из исходника.
-      # Две правки, без которых Blazor на Pages не открывается:
-      # - .nojekyll: иначе Pages прячет папки с подчёркиванием, а среда Blazor — в _framework;
-      # - 404.html — копия index.html: неизвестный путь открывает приложение,
-      #   а не страницу ошибки GitHub.
-      - name: Prepare for GitHub Pages
+      # prod: исходник последней метки релиза, в подвале только номер версии
+      # (без «+коммит»: пользователю он ни к чему).
+      # Переменная репозитория PROD_REF (метка или ветка) закрепляет prod на ней —
+      # только для аварии, см. docs/HOTFIX.md. Сборка не из метки показывает и коммит,
+      # чтобы её было видно в подвале.
+      - name: Publish prod (latest release)
+        env:
+          PROD_REF: ${{ vars.PROD_REF }}
         run: |
-          site=publish/wwwroot
+          if [ -n "$PROD_REF" ]; then
+            echo "::warning::prod is pinned to '$PROD_REF' by the PROD_REF variable; releases do not reach prod until it is deleted (docs/HOTFIX.md)"
+            ref="$PROD_REF"
+            git rev-parse -q --verify "$ref^{commit}" >/dev/null || ref="origin/$PROD_REF"
+          else
+            ref=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          fi
+          if ! git rev-parse -q --verify "$ref^{commit}" >/dev/null; then
+            echo "::error::prod source '${ref:-<no vX.Y.Z tag>}' not found"
+            exit 1
+          fi
+          revision=true
+          git show-ref -q --verify "refs/tags/$ref" && revision=false
+          echo "prod: $ref"
+          git worktree add --detach ../prod-src "$ref"
+          dotnet publish ../prod-src/Transliterator.Web/Transliterator.Web.csproj \
+            --configuration Release --output publish-prod \
+            -p:IncludeSourceRevisionInInformationalVersion=$revision
+
+      # dev: текущий коммит; в подвале версия и коммит.
+      - name: Publish dev (this commit)
+        run: dotnet publish Transliterator.Web/Transliterator.Web.csproj --configuration Release --output publish-dev
+
+      # Сборка сайта:
+      # - prod в корне, base href остаётся "/";
+      # - dev в /dev/: base href "/dev/", noindex (не в поиск) и без счётчика
+      #   посещений, чтобы свои заходы на dev не попадали в статистику prod.
+      #   Строки для замены нет — падаем, а не выкладываем страницу, которая не
+      #   найдёт своих файлов;
+      # - .nojekyll: иначе Pages прячет папки с подчёркиванием, а среда Blazor — в _framework;
+      # - 404.html — копия index.html prod: неизвестный путь открывает приложение,
+      #   а не страницу ошибки GitHub.
+      - name: Assemble site
+        run: |
+          site=site
+          mkdir -p "$site"
+          cp -r publish-prod/wwwroot/. "$site/"
+          cp -r publish-dev/wwwroot "$site/dev"
+
+          dev="$site/dev/index.html"
+          if ! grep -q '<base href="/" />' "$dev"; then
+            echo "::error file=Transliterator.Web/wwwroot/index.html::<base href=\"/\" /> not found; cannot point dev at /dev/"
+            exit 1
+          fi
+          sed -i 's|<base href="/" />|<base href="/dev/" />\n    <meta name="robots" content="noindex" />|' "$dev"
+          sed -i '/cloudflareinsights/d' "$dev"
+
           touch "$site/.nojekyll"
           cp "$site/index.html" "$site/404.html"
 
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: publish/wwwroot
+          path: site
 
   deploy:
     if: github.event_name != 'pull_request'

@@ -20,3 +20,10 @@ fix(parser): handle wasl in article with shadda on lam (B1)
 
 Output for "бисмилля" no longer drops the wasl.
 ```
+
+## Среды и авария на проде
+
+- prod — https://qurantranslit.com/ (последний релиз), dev — https://qurantranslit.com/dev/
+  (`master`). Обычная работа: PR в `master` → проверка на dev → Release PR.
+- [docs/HOTFIX.md](docs/HOTFIX.md) — порядок **только** на случай, когда prod сломан и ждать
+  обычного релиза нельзя. В остальное время его не применять и не предлагать.

@@ -2,7 +2,7 @@
 
 [English version](README.md)
 
-**Попробовать в браузере:** https://shoralbrt.github.io/Transliterator/ — конвейер
+**Попробовать в браузере:** https://qurantranslit.com/ — конвейер
 считает прямо на странице (Blazor WebAssembly), текст никуда не отправляется.
 
 **Transliterator** — инструмент для транслитерации огласованного арабского текста
@@ -96,11 +96,12 @@
 
 ## Веб-версия
 
-https://shoralbrt.github.io/Transliterator/
+https://qurantranslit.com/
 
 Одна страница на Blazor WebAssembly: ядро скомпилировано в wasm и считает прямо
-в браузере. Сервера нет, страница выкладывается на GitHub Pages автоматически
-с `master`.
+в браузере. Сервера нет, страница выкладывается на GitHub Pages: каждый релиз — на
+https://qurantranslit.com/, каждое изменение в `master` — на dev-сборку
+https://qurantranslit.com/dev/.
 
 * **Два языка.** Интерфейс есть по-русски и по-английски: язык выбирается
   по браузеру (если браузер не просит ни того, ни другого — русский), переключатель
