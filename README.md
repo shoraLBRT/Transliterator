@@ -102,8 +102,9 @@ be written with clashed with the digraphs: "джузъ" read as if the word had 
 https://qurantranslit.com/
 
 A single page built with Blazor WebAssembly: the core is compiled to wasm and does
-all the work in the browser. There is no server, and the page is published from
-`master` to GitHub Pages automatically.
+all the work in the browser. There is no server. The page is published to GitHub Pages: each release goes to
+https://qurantranslit.com/, and every change on `master` goes to the dev build at
+https://qurantranslit.com/dev/.
 
 * **Two languages.** The interface is in Russian and English: the language is
   picked from the browser (Russian when the browser asks for neither), the
