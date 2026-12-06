@@ -2,9 +2,11 @@
 
 [Русская версия](README.ru.md)
 
-**Try it in the browser:** 
-https://shoralbrt.github.io/Transliterator/ — the
-pipeline runs right on the page (Blazor WebAssembly), nothing is sent to a server.
+> [!TIP]
+> **Live and ready to use: [qurantranslit.com](https://qurantranslit.com/)**
+>
+> Open it in any browser, on a phone too. The pipeline runs right on the page
+> (Blazor WebAssembly): the text you transliterate is not sent anywhere.
 
 **Transliterator** turns vocalised Arabic text into extended Russian Cyrillic,
 applying the rules of tajweed.
@@ -97,7 +99,7 @@ be written with clashed with the digraphs: "джузъ" read as if the word had 
 
 ## Web version
 
-https://shoralbrt.github.io/Transliterator/
+https://qurantranslit.com/
 
 A single page built with Blazor WebAssembly: the core is compiled to wasm and does
 all the work in the browser. There is no server, and the page is published from

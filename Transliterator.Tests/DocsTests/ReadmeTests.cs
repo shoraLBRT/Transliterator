@@ -24,7 +24,7 @@ namespace Transliterator.Tests.DocsTests
     /// </remarks>
     public class ReadmeTests
     {
-        public const string WebVersionUrl = "https://shoralbrt.github.io/Transliterator/";
+        public const string WebVersionUrl = "https://qurantranslit.com/";
 
         public static TheoryData<string> Readmes() => new() { "README.md", "README.ru.md" };
 
